@@ -1,0 +1,9 @@
+# Only needed if you deploy with the wrangler CLI (`npx wrangler deploy`).
+# You can instead paste worker.js into the Cloudflare dashboard editor - see README.md.
+name = "fairway-finder-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Sites allowed to call the proxy. Replace YOUR-USERNAME. Use "*" to allow anyone (not recommended).
+ALLOWED_ORIGINS = "http://localhost:8000,https://YOUR-USERNAME.github.io"

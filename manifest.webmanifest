@@ -1,0 +1,13 @@
+{
+  "name": "Fairway Finder",
+  "short_name": "Fairway",
+  "description": "Ad-free golf tee time search, deals and saved courses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14532d",
+  "theme_color": "#14532d",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

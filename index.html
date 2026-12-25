@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fairway Finder – ad-free tee time search</title>
+<meta name="description" content="Search, compare and save golf tee times and deals near you.">
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="row1">
+      <h1 class="brand"><span aria-hidden="true">⛳</span> Fairway Finder</h1>
+      <form id="locForm" class="loc" role="search" autocomplete="off">
+        <input id="locInput" type="search" placeholder="City, zip or address" aria-label="Search location" enterkeyhint="search">
+        <button type="button" id="locBtn" class="icon-btn" title="Use my location" aria-label="Use my location">📍</button>
+        <button type="submit" class="btn primary">Search</button>
+      </form>
+      <div class="top-actions">
+        <button id="settingsBtn" class="icon-btn" title="Settings & data sources" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="datenav">
+        <button id="prevDay" class="icon-btn" aria-label="Previous day">‹</button>
+        <input id="dateInput" type="date" aria-label="Date">
+        <button id="nextDay" class="icon-btn" aria-label="Next day">›</button>
+      </div>
+      <label class="inline"><span class="lbl">Players</span>
+        <select id="players" aria-label="Players">
+          <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option>
+        </select>
+      </label>
+      <button id="filtersToggle" class="btn ghost" aria-expanded="false" aria-controls="filtersPanel">Filters ▾</button>
+    </div>
+
+    <div id="filtersPanel" class="filters">
+      <div class="fgroup">
+        <label>From <select id="fFrom"></select></label>
+        <label>To <select id="fTo"></select></label>
+      </div>
+      <div class="fgroup presets" role="group" aria-label="Time presets">
+        <button type="button" class="chip-btn" data-from="300" data-to="1260">Any</button>
+        <button type="button" class="chip-btn" data-from="300" data-to="660">Morning</button>
+        <button type="button" class="chip-btn" data-from="660" data-to="840">Midday</button>
+        <button type="button" class="chip-btn" data-from="840" data-to="960">Afternoon</button>
+        <button type="button" class="chip-btn" data-from="960" data-to="1260">Twilight</button>
+      </div>
+      <div class="fgroup">
+        <label>Holes
+          <select id="fHoles"><option value="any">Any</option><option value="18">18</option><option value="9">9</option></select>
+        </label>
+        <label>Max $/player <input id="fMax" type="number" inputmode="numeric" min="0" step="5" placeholder="Any"></label>
+        <label>Radius
+          <select id="fRadius"><option value="5">5 mi</option><option value="10">10 mi</option><option value="15">15 mi</option><option value="25">25 mi</option><option value="40">40 mi</option></select>
+        </label>
+        <label>Sort
+          <select id="fSort">
+            <option value="time">Earliest time</option>
+            <option value="price">Lowest price</option>
+            <option value="deal">Biggest deal</option>
+            <option value="dist">Nearest</option>
+          </select>
+        </label>
+        <label class="check"><input id="fDeals" type="checkbox"> Deals only</label>
+      </div>
+    </div>
+
+    <div class="row3">
+      <nav class="tabs" role="tablist" aria-label="Results">
+        <button role="tab" data-tab="times" class="tab active">Tee times</button>
+        <button role="tab" data-tab="deals" class="tab">🔥 Deals</button>
+        <button role="tab" data-tab="saved" class="tab">⭐ Saved <span id="savedCount" class="count">0</span></button>
+      </nav>
+      <div class="viewswitch" role="group" aria-label="View">
+        <button data-view="list" class="seg active">List</button>
+        <button data-view="map" class="seg">Map</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <div id="loading" class="loading" hidden><span class="spinner"></span><span id="loadingText">Loading…</span></div>
+
+  <main class="main" id="main" data-view="list">
+    <section id="listPane" class="pane list-pane" aria-live="polite">
+      <div id="summary" class="summary"></div>
+      <div id="list"></div>
+      <footer class="foot">
+        Course locations © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors ·
+        Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+      </footer>
+    </section>
+    <section id="mapPane" class="pane map-pane" aria-label="Map of courses">
+      <div id="map"></div>
+      <div class="legend">
+        <span><i class="dot best"></i> times</span>
+        <span><i class="dot deal"></i> deal</span>
+        <span><i class="dot saved"></i> saved</span>
+        <span><i class="dot none"></i> none</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Tee time detail -->
+<dialog id="ttDialog" class="dialog">
+  <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+  <div id="ttBody"></div>
+</dialog>
+
+<!-- Settings -->
+<dialog id="settingsDialog" class="dialog">
+  <form method="dialog" class="dlg-close"><button class="icon-btn" aria-label="Close">✕</button></form>
+  <h2>Settings & data sources</h2>
+
+  <h3>Live tee times</h3>
+  <p class="muted small">Booking systems can't be called directly from a web page, so live prices go through a small Cloudflare Worker you deploy (see the README). Paste its URL here, or set it once in <code>js/config.js</code>.</p>
+  <label class="block">Cloudflare Worker URL
+    <input id="setWorker" type="url" placeholder="https://fairway-finder-proxy.YOURNAME.workers.dev" autocapitalize="off" autocomplete="off" spellcheck="false">
+  </label>
+  <div class="btn-row"><button type="button" id="btnTestWorker" class="btn">Test connection</button></div>
+  <p id="workerMsg" class="small muted" role="status"></p>
+
+  <h3>Other sources</h3>
+  <label class="check"><input id="setSample" type="checkbox"> Show sample tee times (demo data) for courses without live prices</label>
+  <label class="block">Extra JSON feed URLs (one per line, advanced)
+    <textarea id="setFeeds" rows="3" placeholder="https://example.com/teetimes.json"></textarea>
+  </label>
+
+  <h3>Appearance</h3>
+  <label class="block">Theme
+    <select id="setTheme"><option value="auto">Match device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  </label>
+
+  <h3>Saved places & cache</h3>
+  <div class="btn-row">
+    <button id="btnExport" class="btn">Export saved</button>
+    <label class="btn" for="fileImport">Import saved</label>
+    <input id="fileImport" type="file" accept="application/json" hidden>
+    <button id="btnClear" class="btn danger">Clear cached data</button>
+  </div>
+  <p class="muted small">Saved courses live in this browser's local storage and keep working offline. Clearing cached data keeps your saved places.</p>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
